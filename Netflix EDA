@@ -1,0 +1,313 @@
+Data Set: https://www.kaggle.com/datasets/shivamb/netflix-shows
+Collab link:https://colab.research.google.com/drive/1ibJeMI9s4qDiSBXkWgjQu_6FmZNVu-vC?usp=sharing
+
+##Importing the required lib
+
+import pandas as pd
+import numpy as np
+import seaborn as sns
+import matplotlib.pyplot as plt
+import pandas as pd
+
+##DataFrame Creationg
+df = pd.read_csv("/content/netflix_titles.csv")
+
+##Spliting the columns with multiple entries
+df['cast'] = df['cast'].str.split(',')
+df['listed_in'] = df['listed_in'].str.split(', ')
+df['director'] = df['director'].str.split(', ')
+df['country'] = df['country'].str.split(', ')
+
+#Exploding to create a list of entires
+df_exploded_cast = df.explode('cast')
+df_exploded_listed_in = df.explode('listed_in')
+df_exploded_director = df.explode('director')
+df_exploded_country = df.explode('country')
+
+#Merging the DataFrames to create a singular Dataframe
+merged_df = pd.merge(df_exploded_cast, df_exploded_listed_in[['show_id', 'listed_in']], on='show_id', how='left')
+merged_df = pd.merge(merged_df, df_exploded_director[['show_id', 'director']], on='show_id', how='left')
+merged_df = pd.merge(merged_df, df_exploded_country[['show_id', 'country']], on='show_id', how='left')
+
+##Replacing the null values
+merged_df['director_y'].fillna("No Director", inplace = True)
+merged_df["cast"].fillna("No cast", inplace = True)
+merged_df["country_y"].fillna("No country", inplace = True)
+merged_df["date_added"].fillna("0", inplace = True)
+merged_df["rating"].fillna("No rating", inplace = True)
+merged_df["duration"].fillna("0", inplace = True)
+
+#Checking the shape.
+merged_df.shape
+
+#Checking for data type information 
+merged_df.info()
+
+#Cleaning of data
+df.loc[df['rating'] == '74 min', 'duration'] = '74 min'
+df.loc[df['rating'] == '84 min', 'duration'] = '84 min'
+df.loc[df['rating'] == '66 min', 'duration'] = '66 min'
+
+df.loc[df['rating'] == '74 min', 'rating'] = 'No Rating'
+df.loc[df['rating'] == '84 min', 'rating'] = 'No Rating'
+df.loc[df['rating'] == '66 min', 'rating'] = 'No Rating'
+
+____________ EDA _______________
+#Count of each type of ratings
+rating_counts = df['rating'].value_counts()
+rating_counts
+
+#Plot of rating vs frequency
+plt.bar(rating_counts.index, rating_counts.values)
+
+plt.xlabel('Rating')
+plt.ylabel('Frequency')
+plt.title('Frequency of Ratings')
+plt.xticks(rotation=45)
+
+plt.show()
+
+#Distribution of type
+Type_counts = df['type'].value_counts()
+Type_counts
+
+#Plot of Type vs Frequency
+plt.bar(Type_counts.index, Type_counts.values)
+
+plt.xlabel('Type')
+plt.ylabel('Frequency')
+plt.title('Frequency of Type')
+plt.xticks(rotation=45)
+
+plt.show()
+
+#Count of release year
+Year_counts = df['release_year'].value_counts()
+Year_counts
+
+#Plot of Year vs frequency
+plt.bar(Year_counts.index, Year_counts.values)
+
+plt.xlabel('Year')
+plt.ylabel('Frequency')
+plt.title('Frequency of Release')
+plt.xticks(rotation=45)
+
+plt.show()
+
+#Splitting the country to get an exact count
+import pandas as pd
+df1 = pd.read_csv("/content/netflix_titles.csv")
+df1['country'] = df1['country'].str.split(', ')
+df1_exploded_country = df1.explode('country')
+df1_exploded_country["country"].fillna("No country", inplace = True)
+Country_counts = df_exploded_country['country'].value_counts()
+Country_counts = Country_counts.sort_values(ascending=False)
+Country_counts
+
+#Plot of frequency of country
+plt.figure(figsize=(70, 20))
+plt.bar(Country_counts.index, Country_counts.values)
+
+plt.xlabel('Countries')
+plt.ylabel('Frequency')
+plt.title('Frequency of Countries')
+plt.xticks(rotation=90)
+
+plt.show()
+
+##Insights:The USA has the highest number of TV shows/Movies
+
+Many countries dont have many tv shows/movies
+
+Recommendation:Add more shows/movies in the lower ranked countries ##
+
+## Top 10 country in movies and Tv shows category
+import pandas as pd
+
+df3 = pd.read_csv("/content/netflix_titles.csv")
+
+df3['country'] = df3['country'].fillna('')
+df3['country'] = df3['country'].str.split(', ')
+df1_exploded_country = df3.explode('country')
+df1_exploded_country['country'] = df1_exploded_country['country'].replace('', 'No country')
+
+grouped = df1_exploded_country.groupby(['country', 'type']).size().reset_index(name='counts')
+
+sorted_grouped = grouped.sort_values(by='counts', ascending=False)
+
+top_10_movies = sorted_grouped[sorted_grouped['type'] == 'Movie'].head(11)
+print("Top 10 countries for Movies:")
+print(top_10_movies)
+
+top_10_tvshows = sorted_grouped[sorted_grouped['type'] == 'TV Show'].head(11)
+print("\nTop 10 countries for TV Shows:")
+print(top_10_tvshows)
+
+##The top 10 countries in terms of movies: US,India,UK,Canada,France,Germany,SPain,Japan,China and Mexico There are 116 movies without countries listed
+
+The top 10 countries in terms of TV shows are: US,UK,Japan,South KOrea,Canada,France,India,Taiwan,Australia and spain There are 117 TV shows without country listings
+
+Looks like people are liking movies more than TV shows as the number is favouring the number of movies
+
+Increase the number of TV shows in india as the number of movies are very high and the number of shows are very less Increase the number of TV shows in US as the number of movies are very high and the number of shows are very less##
+
+#Distribution of added dates in weeks
+import pandas as pd
+date = pd.read_csv("/content/netflix_titles.csv")
+
+date['date_added'] = pd.to_datetime(date['date_added'], errors='coerce')
+
+date = date.dropna(subset=['date_added'])
+
+date['week'] = date['date_added'].dt.isocalendar().week
+
+weekly_counts = date.groupby('week').size().reset_index(name='count')
+weekly_counts = weekly_counts.sort_values(by='count', ascending=False)
+print(weekly_counts.to_string(index=False))
+
+#Plot
+import matplotlib.pyplot as plt
+plt.figure(figsize=(30, 20))
+
+
+plt.bar(weekly_counts['week'], weekly_counts['count'])
+
+plt.xlabel('Weeks')
+plt.ylabel('Frequency')
+plt.title('Frequency of Movies/TV Shows Added Each Week')
+plt.xticks(rotation=90)
+
+plt.show()
+
+##
+The first week of the year is the best time to added movies or TV shows to netflix While the 4th and the 6th week have the lowest amount of shows or movies added to the platform
+
+Recommendations: Try to keep the amount of shows/movies constant through out the year as that makes the customer feel like there is a constant supply of movies or shows that are being added to the platform
+##
+
+## Distribution of date added in mmonths
+import pandas as pd
+
+date = pd.read_csv("/content/netflix_titles.csv")
+
+date['date_added'] = pd.to_datetime(date['date_added'], errors='coerce')
+
+date = date.dropna(subset=['date_added'])
+
+date['month'] = date['date_added'].dt.month
+
+month_counts = date.groupby('month').size().reset_index(name='count')
+
+month_counts = month_counts.sort_values(by='count', ascending=False)
+
+print(month_counts.to_string(index=False))
+
+##Plot
+import matplotlib.pyplot as plt
+plt.figure(figsize=(20, 10))
+
+
+plt.bar(month_counts['month'], month_counts['count'])
+
+plt.xlabel('Month')
+plt.ylabel('Frequency')
+plt.title('Frequency of Movies/TV Shows Added Each Month')
+plt.xticks(rotation=90)
+
+plt.show()
+
+## Cast count
+import pandas as pd
+
+cast = pd.read_csv("/content/netflix_titles.csv")
+
+cast['cast'] = cast['cast'].str.split(',')
+cast_exploded_cast = cast.explode('cast')
+
+cast_exploded_cast['cast'].fillna("No cast", inplace=True)
+
+cast_counts = cast_exploded_cast.groupby('cast').size().reset_index(name='count')
+
+cast_counts = cast_counts.sort_values(by='count', ascending=False)
+
+print(cast_counts.head(17).to_string(index=False))
+
+#Directors count
+import pandas as pd
+
+dirc = pd.read_csv("/content/netflix_titles.csv")
+
+dirc['director'] = dirc['director'].str.split(',')
+dirc_exploded_cast =dirc.explode('director')
+
+dirc_exploded_cast['director'].fillna("No Director", inplace=True)
+
+dirc_counts = dirc_exploded_cast.groupby('director').size().reset_index(name='count')
+
+dirc_counts = dirc_counts.sort_values(by='count', ascending=False)
+
+print(dirc_counts.head(26).to_string(index=False))
+
+## Word Cloud of genre
+import pandas as pd
+from wordcloud import WordCloud
+import matplotlib.pyplot as plt
+
+netflix_data = pd.read_csv("/content/netflix_titles.csv")
+
+netflix_data.dropna(subset=['listed_in'], inplace=True)
+
+all_genres = ','.join(netflix_data['listed_in'])
+
+wordcloud = WordCloud(width=800, height=400, background_color='white').generate(all_genres)
+
+plt.figure(figsize=(20, 12))
+plt.imshow(wordcloud, interpolation='bilinear')
+plt.axis('off')
+plt.title('Word Cloud of Netflix Movie/TV Show Genres')
+plt.show()
+
+##
+The most Repaeted words are Dramas International,Shows TV,International TV etc
+
+The more the words are repeated the more the count of the words
+
+Less the words are repeated the less the count of words
+
+Try to improve the variety of shows or movies so that the word cloud is more colorful and more densely packed
+##
+
+#Mode of difference between release year and date added 
+import pandas as pd
+import numpy as np
+
+netflix_data = pd.read_csv("/content/netflix_titles.csv")
+
+netflix_data.dropna(subset=['date_added', 'release_year'], inplace=True)
+netflix_data['date_added'] = pd.to_datetime(netflix_data['date_added'], errors='coerce')
+netflix_data = netflix_data.dropna(subset=['date_added'])
+netflix_data['release_year'] = pd.to_datetime(netflix_data['release_year'], format='%Y', errors='coerce')
+
+netflix_data = netflix_data.dropna(subset=['release_year'])
+netflix_data['days_to_addition'] = (netflix_data['date_added'] - netflix_data['release_year']).dt.days
+
+mode_days_to_addition = netflix_data['days_to_addition'].mode()[0]
+
+print(f"The mode of days between release and addition to Netflix is approximately {mode_days_to_addition} days.")
+
+#Box plot
+plt.figure(figsize=(10, 6))
+plt.boxplot(netflix_data['days_to_addition'], vert=False)
+plt.xlabel('Days between Release and Addition to Netflix')
+plt.title('Box Plot of Days between Release and Addition to Netflix')
+plt.grid(True)
+plt.show()
+
+##
+There are many outliers as they release year are very long back for very old shows or movies
+
+Most shows or movies are addded relatively quick on netflix which is a good sign
+
+Try to add the shows or movies as soon as possible and try to keep the turn around time as short as possible
+##
